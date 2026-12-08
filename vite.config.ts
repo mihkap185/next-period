@@ -2,6 +2,8 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { relay } from './server/relay.ts'
 
 /** Runs the same relay as the Pages Function during `npm run dev` / `preview`. */
@@ -25,8 +27,29 @@ function devRelay(): Plugin {
   return { name: 'dev-relay', configureServer: mount, configurePreviewServer: mount }
 }
 
+/**
+ * Writes dist/sw.js after the build with the exact list of files to keep
+ * offline, so the service worker never has to guess at hashed file names.
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    generateBundle(_opts, bundle) {
+      const files = Object.keys(bundle).filter((f) => !f.endsWith('.html') && !f.endsWith('.map'))
+      const precache = ['/', '/app/', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png', ...files.map((f) => `/${f}`)]
+      const raw = readFileSync(resolve(import.meta.dirname, 'server/sw.js'), 'utf8')
+      const version = createHash('sha256').update(precache.join('|') + raw).digest('hex').slice(0, 12)
+      const src = raw
+        .replace('__VERSION__', version)
+        .replace('__PRECACHE__', JSON.stringify(precache))
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: src })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), devRelay()],
+  plugins: [react(), tailwindcss(), devRelay(), serviceWorker()],
   build: {
     rollupOptions: {
       input: {

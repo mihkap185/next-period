@@ -50,15 +50,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (status === 'loading') return
     const maybe = () => {
       const c = store.get().canvas
-      if (!c || document.visibilityState !== 'visible') return
+      if (!c || document.visibilityState !== 'visible' || !navigator.onLine) return
       if (!c.lastSync || Date.now() - new Date(c.lastSync).getTime() > STALE) sync({ quiet: true })
     }
     maybe()
     const t = window.setInterval(maybe, 60_000)
     document.addEventListener('visibilitychange', maybe)
+    window.addEventListener('online', maybe)
     return () => {
       window.clearInterval(t)
       document.removeEventListener('visibilitychange', maybe)
+      window.removeEventListener('online', maybe)
     }
   }, [status, store, sync])
 

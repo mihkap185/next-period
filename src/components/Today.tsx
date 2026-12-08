@@ -7,7 +7,7 @@ import { eventsOn } from '../lib/events'
 import { uid, usePlanner } from '../lib/store'
 import { ago, useSync } from '../lib/sync'
 import type { Block, ClassTag, RecurringEvent, State, Task } from '../lib/types'
-import { Dot, Icon, Menu, useNow, useToast } from './ui'
+import { Dot, Icon, Menu, useNow, useOnline, useToast } from './ui'
 
 const BLOCK_NAMES: Record<Block, string> = { morning: 'Morning', school: 'In school', evening: 'Evening' }
 
@@ -127,9 +127,17 @@ function SyncLine() {
   const api = useSync()
   const [state] = usePlanner()
   const toast = useToast()
+  const online = useOnline()
   useNow()
   const c = state.canvas
   if (!api || !c) return null
+  if (!online)
+    return (
+      <span className="flex items-center gap-2">
+        <span aria-hidden className="text-line-strong">/</span>
+        <span>Offline · Canvas syncs when you’re back</span>
+      </span>
+    )
   return (
     <span className="flex items-center gap-2">
       <span aria-hidden className="text-line-strong">/</span>

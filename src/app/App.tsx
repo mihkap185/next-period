@@ -5,7 +5,7 @@ import { createStore, defaultState, StoreContext, usePlanner, useSaveStatus, use
 import { applyAppearance } from '../lib/themes'
 import { isMissing, isOnToday, Today } from '../components/Today'
 import { SyncProvider } from '../lib/sync'
-import { Icon, ToastHost, useNow, useToast, Wordmark } from '../components/ui'
+import { Icon, ToastHost, useNow, useOnline, useToast, Wordmark } from '../components/ui'
 import { Customize } from './Customize'
 import { PaletteHost, useOpenPalette } from './Palette'
 import { Link, navigate, TITLES, useRoute, type Route } from './router'
@@ -68,6 +68,7 @@ function Shell() {
   const status = useSaveStatus()
   const route = useRoute()
   const openPalette = useOpenPalette()
+  const online = useOnline()
   const [menu, setMenu] = useState(false)
 
   useEffect(() => applyAppearance(state.appearance), [state.appearance])
@@ -92,7 +93,7 @@ function Shell() {
       </a>
 
       {/* Phone top bar */}
-      <div className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-bg/90 px-4 backdrop-blur lg:hidden">
         <a href="/" aria-label="Next Period home">
           <Wordmark size={26} />
         </a>
@@ -104,7 +105,7 @@ function Shell() {
             <Icon name={menu ? 'x' : 'menu'} />
           </button>
         </div>
-      </div>
+      </header>
 
       <aside className={`${menu ? 'fixed inset-x-0 top-14 bottom-0 z-30 flex' : 'hidden'} flex-col overflow-y-auto border-r border-line bg-bg lg:sticky lg:top-0 lg:flex lg:h-dvh`}>
         <a href="/" aria-label="Next Period home" className="hidden h-[60px] shrink-0 items-center border-b border-line px-5 lg:flex">
@@ -134,6 +135,7 @@ function Shell() {
             <span className={`size-1.5 ${status === 'memory' ? 'bg-danger' : 'bg-accent'}`} aria-hidden />
             {status === 'memory' ? 'Not saving: storage blocked' : status === 'saving' ? 'Saving…' : 'Saved in this browser'}
           </p>
+          {!online && status !== 'memory' && <p className="mt-1.5 text-[11.5px] text-muted">You’re offline. Everything still works and saves.</p>}
           <p className="mt-1.5 text-[11.5px] leading-[1.5] text-faint">
             {status === 'memory' ? 'Your browser is blocking storage (private window?). Changes vanish when you close the tab.' : 'Nothing leaves your device. Export a backup from Customize.'}
           </p>

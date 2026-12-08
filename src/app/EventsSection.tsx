@@ -144,7 +144,7 @@ export function EventsSection() {
                     key={i}
                     type="button"
                     aria-pressed={on}
-                    aria-label={WEEKDAYS[i]}
+                    title={WEEKDAYS[i]}
                     onClick={() => d({ days: on ? draft.days.filter((x) => x !== i) : [...draft.days, i] })}
                     className={`h-8 w-11 border text-[12.5px] transition-colors ${on ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong text-muted hover:text-ink'}`}
                   >

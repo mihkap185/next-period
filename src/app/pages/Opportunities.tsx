@@ -174,8 +174,9 @@ export function Opportunities() {
                         className="field num h-7 w-[140px] text-[12px]"
                       />
                     ) : (
-                      <button type="button" title="Change deadline" aria-label={`Change deadline for ${o.title}`} onClick={() => setEditing(o.id)} className="-mx-1.5 h-7 px-1.5 hover:bg-raised">
+                      <button type="button" title="Change deadline" onClick={() => setEditing(o.id)} className="-mx-1.5 h-7 px-1.5 hover:bg-raised">
                         <Deadline date={o.deadline} today={today} done={!isOpen(o)} />
+                        <span className="sr-only">, change deadline for {o.title}</span>
                       </button>
                     )}
                   </td>

@@ -16,6 +16,8 @@ No account and no server copy: everything lives in your browser.
 - **Diary, Activity, Ideas, Opportunities, Goals.** A daily journal with mood and streaks; hours per activity with CSV export; an idea board with tags; deadlines for competitions, programs and scholarships; goals and a college list.
 - **Search and create from anywhere.** <kbd>⌘K</kbd> searches everything; <kbd>C</kbd> creates anything.
 - **Themes.** Six presets, or build your own from three colors. Lines and greys are mixed from them automatically. Choice of font and density.
+- **Works offline.** Installs to your Dock or home screen and keeps working without a connection; Canvas catches up when you're back online.
+- **Accessible.** Keyboard-first, screen-reader labels throughout, and every theme's text meets WCAG AA contrast (checked with axe-core).
 - **Yours.** Data is stored in IndexedDB in your browser, syncs across tabs, and exports to a JSON file (without your Canvas token).
 
 | | |
@@ -54,6 +56,7 @@ React, Vite, Tailwind and TypeScript, with no other runtime dependencies.
 | `src/lib/themes.ts` | Theme presets and the three-color theme engine |
 | `src/lib/demo.ts` | Made-up sample data (dates relative to today) |
 | `server/relay.ts`, `functions/api/relay.ts` | The Canvas relay (Pages Function; also mounted by `vite dev`) |
+| `server/sw.js` | Service worker; the build fills in the exact files to keep offline |
 | `public/_redirects` | Cloudflare Pages routing for `/app/*` |
 
 ## The Canvas relay

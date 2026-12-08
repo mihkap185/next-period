@@ -343,26 +343,27 @@ function PrivacyList() {
 
 function Next() {
   const rows = [
-    { name: 'Today, school hours, special days, themes', state: 'Ready' },
-    { name: 'Canvas assignments, due dates and missing work', state: 'Ready' },
-    { name: 'Repeating events (practices, lessons, clubs)', state: 'Ready' },
-    { name: 'Grades, from Canvas and your own scores', state: 'Ready' },
-    { name: 'Diary, activity hours, ideas, opportunities, goals', state: 'Ready' },
-    { name: 'Search everything with ⌘K', state: 'Ready' },
+    { name: 'Your day around school hours, special days', where: 'Today' },
+    { name: 'Canvas assignments, due dates and missing work', where: 'Customize' },
+    { name: 'Repeating events (practices, lessons, clubs)', where: 'Customize' },
+    { name: 'Grades, from Canvas and your own scores', where: 'Grades' },
+    { name: 'Diary, activity hours, ideas, opportunities, goals', where: '5 pages' },
+    { name: 'Search everything, create anything', where: '⌘K · C' },
+    { name: 'Works offline, installs like an app', where: 'Any browser' },
   ]
   return (
     <section aria-labelledby="next-title" className="border-t border-line">
       <Rules className="grid gap-12 px-5 py-[76px] sm:px-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
         <div>
-          <h2 id="next-title" className="text-[32px] leading-[1.12] font-normal tracking-[-0.035em] sm:text-[46px]">What works today, and what’s next.</h2>
+          <h2 id="next-title" className="text-[32px] leading-[1.12] font-normal tracking-[-0.035em] sm:text-[46px]">Everything in it, today.</h2>
           <table className="mt-10 w-full border-collapse text-[14px]">
-            <caption className="sr-only">Feature status</caption>
+            <caption className="sr-only">Features and where to find them</caption>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.name} className="border-t border-line last:border-b">
                   <td className="py-3 pr-4">{r.name}</td>
                   <td className="py-3 text-right">
-                    <span className={`font-mono text-[12px] ${r.state === 'Ready' ? 'bg-accent px-1.5 py-0.5 text-accent-ink' : 'text-faint'}`}>{r.state}</span>
+                    <span className="font-mono text-[12px] text-faint">{r.where}</span>
                   </td>
                 </tr>
               ))}

@@ -12,6 +12,9 @@
   --font-ui: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
   --row-y: 10px;
   --base: 14px;
+  /* how much accent/red vs text color in tinted text; lower on light themes so it stays readable */
+  --acc-mix: 72%;
+  --danger-mix: 80%;
   color-scheme: dark;
 }
 
@@ -22,13 +25,13 @@
   --color-line: color-mix(in oklab, var(--t-text) 11%, var(--t-bg));
   --color-line-strong: color-mix(in oklab, var(--t-text) 20%, var(--t-bg));
   --color-ink: var(--t-text);
-  --color-muted: color-mix(in oklab, var(--t-text) 62%, var(--t-bg));
-  --color-faint: color-mix(in oklab, var(--t-text) 44%, var(--t-bg));
+  --color-muted: color-mix(in oklab, var(--t-text) 68%, var(--t-bg));
+  --color-faint: color-mix(in oklab, var(--t-text) 57%, var(--t-bg));
   --color-accent: var(--t-accent);
   --color-accent-ink: var(--t-accent-ink);
   --color-accent-soft: color-mix(in oklab, var(--t-accent) 8%, var(--t-bg));
-  --color-accent-text: color-mix(in oklab, var(--t-accent) 72%, var(--t-text));
-  --color-danger: color-mix(in oklab, #ff6b6b 80%, var(--t-text));
+  --color-accent-text: color-mix(in oklab, var(--t-accent) var(--acc-mix), var(--t-text));
+  --color-danger: color-mix(in oklab, #ff6b6b var(--danger-mix), var(--t-text));
   --font-sans: var(--font-ui);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -107,7 +110,7 @@
     background: color-mix(in oklab, var(--t-text) 6%, var(--t-bg));
   }
   .btn-quiet {
-    color: color-mix(in oklab, var(--t-text) 62%, var(--t-bg));
+    color: color-mix(in oklab, var(--t-text) 68%, var(--t-bg));
     padding: 0 8px;
   }
   .btn-quiet:hover {
@@ -134,7 +137,7 @@
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: color-mix(in oklab, var(--t-text) 44%, var(--t-bg));
+    color: color-mix(in oklab, var(--t-text) 57%, var(--t-bg));
   }
   .num {
     font-family: var(--font-mono);

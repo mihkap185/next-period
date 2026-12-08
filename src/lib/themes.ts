@@ -53,6 +53,8 @@ export function themeVars(c: ThemeColors, density: Density = 'comfortable'): Rec
     '--t-accent': c.accent,
     '--t-accent-ink': ink,
     '--t-scheme': luminance(c.bg) > 0.4 ? 'light' : 'dark',
+    '--acc-mix': luminance(c.bg) > 0.4 ? '48%' : '72%',
+    '--danger-mix': luminance(c.bg) > 0.4 ? '60%' : '80%',
     '--row-y': density === 'compact' ? '6px' : '10px',
     '--base': density === 'compact' ? '13px' : '14px',
   }

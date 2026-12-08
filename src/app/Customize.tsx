@@ -9,6 +9,7 @@ import { CanvasSection } from './CanvasSection'
 import { EventsSection } from './EventsSection'
 import { Section } from './Section'
 import { useJumpTarget } from './kit'
+import { InstallSection } from './InstallSection'
 
 export function Customize() {
   useJumpTarget()
@@ -25,6 +26,7 @@ export function Customize() {
       <EventsSection />
       <Classes />
       <Theme />
+      <InstallSection />
       <Data />
     </div>
   )
