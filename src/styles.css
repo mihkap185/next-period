@@ -1,0 +1,152 @@
+@import 'tailwindcss';
+
+/*
+  Three theme inputs (--t-bg, --t-text, --t-accent) are set from JS.
+  Every grey, line and surface is mixed from them, so any custom theme stays coherent.
+*/
+:root {
+  --t-bg: #070a10;
+  --t-text: #e6e9ee;
+  --t-accent: #f5d547;
+  --t-accent-ink: #0b0c0e;
+  --font-ui: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --row-y: 10px;
+  --base: 14px;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--t-bg);
+  --color-surface: color-mix(in oklab, var(--t-text) 3%, var(--t-bg));
+  --color-raised: color-mix(in oklab, var(--t-text) 6%, var(--t-bg));
+  --color-line: color-mix(in oklab, var(--t-text) 11%, var(--t-bg));
+  --color-line-strong: color-mix(in oklab, var(--t-text) 20%, var(--t-bg));
+  --color-ink: var(--t-text);
+  --color-muted: color-mix(in oklab, var(--t-text) 62%, var(--t-bg));
+  --color-faint: color-mix(in oklab, var(--t-text) 44%, var(--t-bg));
+  --color-accent: var(--t-accent);
+  --color-accent-ink: var(--t-accent-ink);
+  --color-accent-soft: color-mix(in oklab, var(--t-accent) 8%, var(--t-bg));
+  --color-accent-text: color-mix(in oklab, var(--t-accent) 72%, var(--t-text));
+  --color-danger: color-mix(in oklab, #ff6b6b 80%, var(--t-text));
+  --font-sans: var(--font-ui);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--color-bg);
+    font-size: var(--base);
+  }
+  ::selection {
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--t-accent);
+    outline-offset: 2px;
+  }
+  button,
+  [role='button'],
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Raw --t-* values (not --color-*) so a themed sub-tree, like the landing demo, recolours correctly. */
+  /* Square controls: the ledger has no radius outside the product panel. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    transition: background-color 120ms, border-color 120ms, color 120ms;
+  }
+  .btn-primary {
+    background: var(--t-accent);
+    color: var(--t-accent-ink);
+  }
+  .btn-primary:hover {
+    background: color-mix(in oklab, var(--t-accent) 88%, var(--t-text));
+  }
+  .btn-ghost {
+    border-color: color-mix(in oklab, var(--t-text) 20%, var(--t-bg));
+    color: var(--t-text);
+  }
+  .btn-ghost:hover {
+    background: color-mix(in oklab, var(--t-text) 6%, var(--t-bg));
+  }
+  .btn-quiet {
+    color: color-mix(in oklab, var(--t-text) 62%, var(--t-bg));
+    padding: 0 8px;
+  }
+  .btn-quiet:hover {
+    color: var(--t-text);
+    background: color-mix(in oklab, var(--t-text) 6%, var(--t-bg));
+  }
+  .field {
+    height: 34px;
+    padding: 0 10px;
+    background: var(--t-bg);
+    border: 1px solid color-mix(in oklab, var(--t-text) 20%, var(--t-bg));
+    font-size: 13.5px;
+    transition: border-color 120ms;
+  }
+  .field:hover {
+    border-color: color-mix(in oklab, var(--t-text) 32%, var(--t-bg));
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--t-accent);
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--t-text) 44%, var(--t-bg));
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
