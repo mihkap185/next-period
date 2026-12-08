@@ -3,7 +3,8 @@ import { daysBetween, isoDate } from '../lib/dates'
 import { demoState } from '../lib/demo'
 import { createStore, defaultState, StoreContext, usePlanner, useSaveStatus, useStoreApi } from '../lib/store'
 import { applyAppearance } from '../lib/themes'
-import { isMissing, isOnToday, Today } from '../components/Today'
+import { Today } from '../components/Today'
+import { isMissing, isOnToday, whenOf } from '../lib/when'
 import { SyncProvider } from '../lib/sync'
 import { Icon, ToastHost, useNow, useOnline, useToast, Wordmark } from '../components/ui'
 import { Customize } from './Customize'
@@ -152,12 +153,14 @@ function Shell() {
 /** Small number beside a nav item: what needs attention there. */
 function Count({ to }: { to: Route }) {
   const [state] = usePlanner()
-  const today = isoDate(useNow())
+  const nowDate = useNow()
+  const today = isoDate(nowDate)
+  const w = whenOf(state, nowDate)
   let n = 0
   let urgent = false
   if (to === 'today') {
-    n = state.tasks.filter((t) => !t.done && isOnToday(t, today)).length
-    urgent = state.tasks.some((t) => isMissing(t, today))
+    n = state.tasks.filter((t) => !t.done && isOnToday(t, w)).length
+    urgent = state.tasks.some((t) => isMissing(t, w))
   } else if (to === 'opportunities') {
     const soon = state.opportunities.filter((o) => (o.status === 'interested' || o.status === 'applying') && o.deadline && daysBetween(today, o.deadline) >= 0 && daysBetween(today, o.deadline) <= 7)
     n = soon.length

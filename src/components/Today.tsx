@@ -4,6 +4,7 @@ import {
   resolveDay, toMinutes, type BlockSpan, WEEKDAYS_SHORT, parseDate,
 } from '../lib/dates'
 import { eventsOn } from '../lib/events'
+import { blockOf, isLate, isMissing, isOnToday, whenOf, type When } from '../lib/when'
 import { uid, usePlanner } from '../lib/store'
 import { ago, useSync } from '../lib/sync'
 import type { Block, ClassTag, RecurringEvent, State, Task } from '../lib/types'
@@ -11,15 +12,7 @@ import { Dot, Icon, Menu, useNow, useOnline, useToast } from './ui'
 
 const BLOCK_NAMES: Record<Block, string> = { morning: 'Morning', school: 'In school', evening: 'Evening' }
 
-/** Undated, due today, or pulled into today with "Do today". Overdue work goes to Missing instead. */
-export function isOnToday(t: Task, today: string): boolean {
-  if (t.done) return !!t.doneAt && isoDate(new Date(t.doneAt)) === today
-  return !t.due || t.due === today || (!!t.plannedFor && t.plannedFor <= today)
-}
-
-export function isMissing(t: Task, today: string): boolean {
-  return !t.done && !isOnToday(t, today) && (!!t.missing || (!!t.due && t.due < today))
-}
+export { isMissing, isOnToday } from '../lib/when'
 
 const blockAt = (spans: BlockSpan[], min: number): Block => (min < spans[1].from ? 'morning' : min < spans[1].to ? 'school' : 'evening')
 
@@ -39,12 +32,10 @@ export function Today() {
   const spans = blocksFor(day)
   const current = currentBlock(spans, minutes)
 
-  const todays = useMemo(() => state.tasks.filter((t) => isOnToday(t, today)).sort(sortTasks), [state.tasks, today])
-  const missing = useMemo(() => state.tasks.filter((t) => isMissing(t, today)).sort(sortTasks), [state.tasks, today])
-  const upcoming = useMemo(
-    () => state.tasks.filter((t) => !t.done && !isOnToday(t, today) && !isMissing(t, today)).sort(sortTasks),
-    [state.tasks, today],
-  )
+  const w = whenOf(state, now)
+  const todays = state.tasks.filter((t) => isOnToday(t, w)).sort(sortTasks)
+  const missing = state.tasks.filter((t) => isMissing(t, w)).sort(sortTasks)
+  const upcoming = state.tasks.filter((t) => !t.done && !isOnToday(t, w) && !isMissing(t, w)).sort(sortTasks)
   const events = useMemo(() => eventsOn(state.events, today), [state.events, today])
   const nextEvent = events.find((e) => toMinutes(e.end) > minutes)
   const left = todays.filter((t) => !t.done).length
@@ -84,7 +75,7 @@ export function Today() {
         </dl>
       </header>
 
-      <Timeline spans={spans} minutes={minutes} current={current} tasks={todays} events={events} />
+      <Timeline spans={spans} minutes={minutes} current={current} tasks={todays} events={events} w={w} />
 
       {/* Three parts of the day */}
       <div className="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line">
@@ -93,7 +84,7 @@ export function Today() {
             key={s.block}
             span={s}
             isNow={s.block === current}
-            tasks={todays.filter((t) => t.block === s.block)}
+            tasks={todays.filter((t) => blockOf(t, w) === s.block)}
             events={events.filter((e) => blockAt(spans, toMinutes(e.start)) === s.block)}
             minutes={minutes}
             today={today}
@@ -164,7 +155,7 @@ function SyncLine() {
 
 // ---------- Timeline: the day as a row of 15-minute squares ----------
 
-function Timeline({ spans, minutes, current, tasks, events }: { spans: BlockSpan[]; minutes: number; current: Block; tasks: Task[]; events: RecurringEvent[] }) {
+function Timeline({ spans, minutes, current, tasks, events, w }: { spans: BlockSpan[]; minutes: number; current: Block; tasks: Task[]; events: RecurringEvent[]; w: When }) {
   const first = spans[0].from
   const last = spans[2].to
   const step = useWide() ? 15 : 60
@@ -176,7 +167,7 @@ function Timeline({ spans, minutes, current, tasks, events }: { spans: BlockSpan
         aria-label={`It is ${clock(fromMinutes(minutes), true)}, ${BLOCK_NAMES[current].toLowerCase()}`}
       >
         {spans.map((s) => {
-          const n = tasks.filter((t) => t.block === s.block && !t.done).length
+          const n = tasks.filter((t) => blockOf(t, w) === s.block && !t.done).length
           const range =
             s.block === 'morning' ? `until ${clock(fromMinutes(s.to))}` : s.block === 'evening' ? `after ${clock(fromMinutes(s.from))}` : `${clock(fromMinutes(s.from))}–${clock(fromMinutes(s.to))}`
           const cells = Math.max(1, Math.round((s.to - s.from) / step))
@@ -339,7 +330,11 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
   const [editing, setEditing] = useState(false)
   const toast = useToast()
   const cls = classes.find((c) => c.id === task.classId)
-  const late = !task.done && task.due && task.due < today ? daysBetween(task.due, today) : 0
+  const [state] = usePlanner()
+  const w = whenOf(state, useNow())
+  const lateNow = isLate(task, w)
+  const late = lateNow && task.due ? daysBetween(task.due, today) : 0
+  const block = blockOf(task, w)
 
   const update = (patch: Partial<Task>) =>
     set((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === task.id ? { ...t, ...patch } : t)) }))
@@ -412,12 +407,16 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
               </span>
             )}
             {showDue && task.due && (
-              <span className={`num ${late ? 'text-danger' : task.due === today && !task.done ? 'text-accent-text' : ''}`}>
-                {late ? `${late} ${late === 1 ? 'day' : 'days'} late` : `due ${relativeDay(task.due, today)}${dueClock ? ` ${dueClock}` : ''}`}
+              <span className={`num ${lateNow ? 'text-danger' : task.due === today && !task.done ? 'text-accent-text' : ''}`}>
+                {late
+                  ? `${late} ${late === 1 ? 'day' : 'days'} late`
+                  : lateNow
+                    ? `late · was due ${dueClock}`
+                    : `due ${relativeDay(task.due, today)}${dueClock ? ` ${dueClock}` : ''}`}
               </span>
             )}
             {hideDue && dueClock && <span className="num">{dueClock}</span>}
-            {task.missing && !task.done && !late && <span className="text-danger">missing</span>}
+            {task.missing && !task.done && !lateNow && <span className="text-danger">missing</span>}
             {task.source &&
               (task.source.url ? (
                 <a
@@ -432,7 +431,7 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
               ) : (
                 <span>Canvas</span>
               ))}
-            {showBlock && <span>{BLOCK_NAMES[task.block]}</span>}
+            {showBlock && <span>{BLOCK_NAMES[block]}</span>}
           </div>
         )}
       </div>
@@ -448,8 +447,8 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
           items={[
             { label: 'Edit title', onSelect: () => setEditing(true) },
             ...blocks
-              .filter((b) => b !== task.block)
-              .map((b) => ({ label: `Move to ${BLOCK_NAMES[b].toLowerCase()}`, onSelect: () => update({ block: b }) })),
+              .filter((b) => b !== block)
+              .map((b) => ({ label: `Move to ${BLOCK_NAMES[b].toLowerCase()}`, onSelect: () => update({ block: b, blockEdited: true }) })),
             ...(task.plannedFor && task.due && task.due > today && !task.done
               ? [{ label: 'Not today', onSelect: () => update({ plannedFor: undefined }) }]
               : []),

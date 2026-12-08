@@ -130,6 +130,8 @@ export interface Task {
   missing?: boolean
   /** title changed by hand, so syncs leave it alone */
   titleEdited?: boolean
+  /** moved to a part of the day by hand, so its due time no longer decides */
+  blockEdited?: boolean
 }
 
 export type Freq = 'daily' | 'weekly' | 'biweekly' | 'monthly'
