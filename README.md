@@ -66,3 +66,7 @@ Canvas doesn't send CORS headers, so a browser can't call it directly. `/api/rel
 ## Deploying
 
 Built for Cloudflare Pages: build command `npm run build`, output directory `dist`. Node version comes from `.node-version`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
