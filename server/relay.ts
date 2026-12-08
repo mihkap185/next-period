@@ -44,7 +44,11 @@ export async function relay(request: Request): Promise<Response> {
   let upstream: Response
   try {
     upstream = await fetch(target.toString(), {
-      headers: isApi ? { authorization: auth, accept: 'application/json+canvas-string-ids, application/json' } : { accept: 'text/calendar' },
+      // Canvas refuses requests without a User-Agent, and Cloudflare's fetch doesn't send one.
+      headers: {
+        'user-agent': 'NextPeriod/1.0 (student planner; +https://github.com/mihkap185/next-period)',
+        ...(isApi ? { authorization: auth, accept: 'application/json+canvas-string-ids, application/json' } : { accept: 'text/calendar' }),
+      },
       redirect: 'manual',
     })
   } catch {
