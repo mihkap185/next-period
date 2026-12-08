@@ -77,7 +77,7 @@
 }
 
 @layer components {
-  /* Raw --t-* values (not --color-*) so a themed sub-tree, like the landing demo, recolours correctly. */
+  /* Raw --t-* values (not --color-*) so a themed sub-tree, like the landing demo, recolors correctly. */
   /* Square controls: the ledger has no radius outside the product panel. */
   .btn {
     display: inline-flex;

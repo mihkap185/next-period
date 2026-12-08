@@ -81,7 +81,7 @@ function Hero({ theme }: { theme: string }) {
           </div>
           <div className="lg:pb-1.5">
             <p className="max-w-[430px] text-[18px] leading-[1.5] text-muted">
-              Next Period lays your tasks out around your school hours. No account, nothing to install, and nothing leaves your browser.
+              Next Period lays your tasks and Canvas assignments out around your school hours. No account, nothing to install, and your planner stays in your browser.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="/app/" className="flex h-12 items-center gap-2 bg-accent px-6 text-[16px] font-medium text-accent-ink transition-colors hover:bg-accent/90">
@@ -200,7 +200,7 @@ function Features({ theme, setTheme }: { theme: string; setTheme: (t: string) =>
           </Tile>
         </div>
         <div className="mt-4 grid gap-4 lg:grid-cols-[411fr_613fr]">
-          <Tile tone="bg-surface" title="Six themes, or your own" body="Pick one here and the demo above changes. Or build a theme from three colours.">
+          <Tile tone="bg-surface" title="Six themes, or your own" body="Pick one here and the demo above changes. Or build a theme from three colors.">
             <Themes theme={theme} setTheme={setTheme} />
           </Tile>
           <Tile id="privacy" tone="bg-accent-soft" title="It stays on your device" body="Your planner lives in this browser’s storage. There is no account to make and no copy on a server.">
@@ -344,8 +344,8 @@ function PrivacyList() {
 function Next() {
   const rows = [
     { name: 'Today, school hours, special days, themes', state: 'Ready' },
-    { name: 'Canvas assignments and due dates', state: 'Building' },
-    { name: 'Recurring events (practices, lessons, clubs)', state: 'Building' },
+    { name: 'Canvas assignments, due dates and missing work', state: 'Ready' },
+    { name: 'Repeating events (practices, lessons, clubs)', state: 'Ready' },
     { name: 'Diary, ideas, opportunities and goals pages', state: 'Planned' },
     { name: 'Search everything with ⌘K', state: 'Planned' },
   ]
@@ -448,7 +448,7 @@ function Footer() {
       <Rules className="flex flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-10">
         <Wordmark size={24} />
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[13px] text-faint">
-          <span>Nothing you type here leaves your browser.</span>
+          <span>Your planner is stored in your browser, not on a server.</span>
           <a href={REPO} className="transition-colors hover:text-ink">GitHub</a>
           <a href="/app/" className="transition-colors hover:text-ink">Open planner</a>
         </div>

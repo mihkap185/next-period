@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clock, isoDate, shortDate, toMinutes, WEEKDAYS, WEEKDAYS_SHORT, parseDate } from '../lib/dates'
 import { demoState } from '../lib/demo'
-import { CLASS_COLORS, defaultState, normalize, uid, usePlanner, useStoreApi } from '../lib/store'
+import { CLASS_COLORS, defaultState, forExport, normalize, uid, usePlanner, useStoreApi } from '../lib/store'
 import { contrast, ensureFont, FONTS, isHex, PRESETS, themeColors, themeVars } from '../lib/themes'
 import type { Appearance, DayHours, State, ThemeColors } from '../lib/types'
 import { Dot, Icon, useToast } from '../components/ui'
+import { CanvasSection } from './CanvasSection'
+import { EventsSection } from './EventsSection'
+import { Section } from './Section'
 
 export function Customize() {
+  // Deep links like /app/customize#s-events: content renders after storage loads, so scroll by hand.
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [])
   return (
     <div className="max-w-[1400px] 2xl:border-r 2xl:border-line">
       <header className="px-6 pt-8 pb-6 sm:px-8">
@@ -15,24 +22,14 @@ export function Customize() {
         <p className="mt-2 max-w-[56ch] text-[14px] text-muted">Changes save as you make them, in this browser only.</p>
       </header>
       <Profile />
+      <CanvasSection />
       <Schedule />
       <Exceptions />
+      <EventsSection />
       <Classes />
       <Theme />
       <Data />
     </div>
-  )
-}
-
-function Section({ id, title, desc, children }: { id: string; title: string; desc: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="grid gap-5 border-t border-line px-6 py-8 sm:px-8 lg:grid-cols-[260px_1fr] lg:gap-12">
-      <div>
-        <h2 id={id} className="text-[15px] font-medium tracking-[-0.01em]">{title}</h2>
-        <p className="mt-1.5 text-[13px] leading-[1.55] text-muted">{desc}</p>
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
   )
 }
 
@@ -99,9 +96,9 @@ function Schedule() {
               <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
                 {h.school ? (
                   <>
-                    <input type="time" aria-label={`${WEEKDAYS[i]} start`} className="field num w-[118px]" value={h.start} onChange={(e) => e.target.value && update(i, { start: e.target.value })} />
+                    <input type="time" aria-label={`${WEEKDAYS[i]} start`} className="field num w-[134px]" value={h.start} onChange={(e) => e.target.value && update(i, { start: e.target.value })} />
                     <span className="text-faint">–</span>
-                    <input type="time" aria-label={`${WEEKDAYS[i]} end`} className={`field num w-[118px] ${bad ? '!border-danger' : ''}`} value={h.end} onChange={(e) => e.target.value && update(i, { end: e.target.value })} />
+                    <input type="time" aria-label={`${WEEKDAYS[i]} end`} className={`field num w-[134px] ${bad ? '!border-danger' : ''}`} value={h.end} onChange={(e) => e.target.value && update(i, { end: e.target.value })} />
                     {bad && <span className="text-[12px] text-danger">Ends before it starts</span>}
                   </>
                 ) : (
@@ -119,7 +116,7 @@ function Schedule() {
   )
 }
 
-function Toggle({ checked, onChange, label, className = '' }: { checked: boolean; onChange: (v: boolean) => void; label: string; className?: string }) {
+export function Toggle({ checked, onChange, label, className = '' }: { checked: boolean; onChange: (v: boolean) => void; label: string; className?: string }) {
   return (
     <button
       type="button"
@@ -211,9 +208,9 @@ function Exceptions() {
           <div className="flex flex-col gap-1.5">
             <span className="label">Hours</span>
             <div className="flex items-center gap-2">
-              <input type="time" aria-label="Start" className="field num w-[118px]" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} />
+              <input type="time" aria-label="Start" className="field num w-[134px]" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} />
               <span className="text-faint">–</span>
-              <input type="time" aria-label="End" className="field num w-[118px]" value={end} onChange={(e) => e.target.value && setEnd(e.target.value)} />
+              <input type="time" aria-label="End" className="field num w-[134px]" value={end} onChange={(e) => e.target.value && setEnd(e.target.value)} />
             </div>
           </div>
         )}
@@ -262,7 +259,7 @@ function Classes() {
   }
 
   return (
-    <Section id="s-classes" title="Classes" desc="Tag tasks with a class. Each one gets a colour you can change.">
+    <Section id="s-classes" title="Classes" desc="Tag tasks with a class. Each one gets a color you can change.">
       {state.classes.length > 0 && (
         <ul className="mb-4 border border-line">
           {state.classes.map((c) => {
@@ -271,7 +268,7 @@ function Classes() {
               <li key={c.id} className="flex items-center gap-3 border-b border-line px-3 py-2 last:border-b-0">
                 <ColorPick
                   value={c.color}
-                  label={`Colour for ${c.name}`}
+                  label={`Color for ${c.name}`}
                   onChange={(color) => set((s) => ({ ...s, classes: s.classes.map((x) => (x.id === c.id ? { ...x, color } : x)) }))}
                 />
                 <input
@@ -400,7 +397,7 @@ function Theme() {
   useEffect(() => FONTS.forEach((f) => ensureFont(f.id)), [])
 
   return (
-    <Section id="s-theme" title="Appearance" desc="Pick a theme or build your own from three colours. Lines and greys are mixed from them automatically.">
+    <Section id="s-theme" title="Appearance" desc="Pick a theme or build your own from three colors. Lines and greys are mixed from them automatically.">
       <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {PRESETS.map((p) => (
           <Swatch key={p.id} colors={p} name={p.name} active={a.theme === p.id} onClick={() => setA({ theme: p.id })} />
@@ -487,7 +484,7 @@ function HexField({ label, value, onChange }: { label: string; value: string; on
       <span className="label">{label}</span>
       <span className="flex items-center gap-0">
         <span className="relative size-[34px] shrink-0 border border-r-0 border-line-strong" style={{ background: value }}>
-          <input type="color" aria-label={`${label} colour picker`} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
+          <input type="color" aria-label={`${label} color picker`} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
         </span>
         <input
           className="field num w-[104px] uppercase"
@@ -522,7 +519,7 @@ function Data() {
   }, [confirm])
 
   const exportJson = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(forExport(state), null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -554,7 +551,7 @@ function Data() {
       title="Your data"
       desc={
         <>
-          Everything is stored in this browser with IndexedDB. There is no account and no server copy, so export a backup now and then.
+          Everything is stored in this browser with IndexedDB. There is no account and no server copy, so export a backup now and then. Backups leave out your Canvas token.
         </>
       }
     >

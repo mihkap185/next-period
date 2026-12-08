@@ -4,6 +4,15 @@ export interface ClassTag {
   id: string
   name: string
   color: string
+  /** Canvas course id, when the class came from Canvas */
+  canvasId?: string
+}
+
+export interface TaskSource {
+  kind: 'canvas'
+  /** e.g. "assignment:123", stable across syncs */
+  id: string
+  url?: string
 }
 
 export interface Task {
@@ -13,6 +22,8 @@ export interface Task {
   classId?: string
   /** YYYY-MM-DD */
   due?: string
+  /** HH:MM, when the due date has a time */
+  dueTime?: string
   /** YYYY-MM-DD, set when a future task is pulled into a day */
   plannedFor?: string
   done: boolean
@@ -20,6 +31,44 @@ export interface Task {
   doneAt?: string
   /** ISO timestamp */
   createdAt: string
+  source?: TaskSource
+  /** Canvas lists it as missing */
+  missing?: boolean
+  /** title changed by hand, so syncs leave it alone */
+  titleEdited?: boolean
+}
+
+export type Freq = 'daily' | 'weekly' | 'biweekly' | 'monthly'
+
+export interface RecurringEvent {
+  id: string
+  title: string
+  freq: Freq
+  /** weekdays (0 = Sunday) for weekly and biweekly */
+  days: number[]
+  /** HH:MM */
+  start: string
+  end: string
+  /** YYYY-MM-DD, first possible day */
+  from: string
+  /** YYYY-MM-DD, last possible day */
+  until?: string
+  /** dates skipped one at a time */
+  skips: string[]
+  color: string
+}
+
+export interface CanvasSettings {
+  mode: 'token' | 'feed'
+  /** https://school.instructure.com */
+  base: string
+  token: string
+  feedUrl: string
+  /** display name from Canvas */
+  user?: string
+  /** ISO timestamp */
+  lastSync?: string
+  lastError?: string
 }
 
 export interface DayHours {
@@ -66,5 +115,9 @@ export interface State {
   tasks: Task[]
   schedule: WeekSchedule
   overrides: Override[]
+  events: RecurringEvent[]
+  canvas?: CanvasSettings
+  /** Canvas items the user deleted, so syncs don't bring them back */
+  hiddenCanvas: string[]
   appearance: Appearance
 }

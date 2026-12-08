@@ -13,6 +13,8 @@ export function defaultState(): State {
     tasks: [],
     schedule: [off, { ...weekday }, { ...weekday }, { ...weekday }, { ...weekday }, { ...weekday }, off],
     overrides: [],
+    events: [],
+    hiddenCanvas: [],
     appearance: {
       theme: 'midnight',
       custom: { bg: '#0c0c14', text: '#e8e6f0', accent: '#b18cff' },
@@ -23,6 +25,11 @@ export function defaultState(): State {
 }
 
 export const uid = () => crypto.randomUUID().slice(0, 8)
+
+/** A copy that is safe to save as a file: Canvas credentials are left out. */
+export function forExport(s: State): State {
+  return s.canvas ? { ...s, canvas: { ...s.canvas, token: '', feedUrl: '' } } : s
+}
 
 /** Fill in fields a file from an older or hand-edited export might be missing. */
 export function normalize(raw: unknown): State {
@@ -38,6 +45,8 @@ export function normalize(raw: unknown): State {
     schedule: Array.isArray(r.schedule) && r.schedule.length === 7 ? r.schedule : base.schedule,
     classes: Array.isArray(r.classes) ? r.classes : [],
     overrides: Array.isArray(r.overrides) ? r.overrides : [],
+    events: Array.isArray(r.events) ? r.events : [],
+    hiddenCanvas: Array.isArray(r.hiddenCanvas) ? r.hiddenCanvas : [],
   } as State
 }
 

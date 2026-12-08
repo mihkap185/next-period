@@ -3,7 +3,8 @@ import { isoDate } from '../lib/dates'
 import { demoState } from '../lib/demo'
 import { createStore, defaultState, StoreContext, usePlanner, useSaveStatus, useStoreApi } from '../lib/store'
 import { applyAppearance } from '../lib/themes'
-import { Today } from '../components/Today'
+import { isOnToday, Today } from '../components/Today'
+import { SyncProvider } from '../lib/sync'
 import { Icon, ToastHost, useNow, useToast, Wordmark } from '../components/ui'
 import { Customize } from './Customize'
 import { Link, useRoute, type Route } from './router'
@@ -13,7 +14,9 @@ export function App() {
   return (
     <StoreContext.Provider value={store}>
       <ToastHost>
-        <Shell />
+        <SyncProvider>
+          <Shell />
+        </SyncProvider>
       </ToastHost>
     </StoreContext.Provider>
   )
@@ -80,7 +83,7 @@ function Shell() {
 function TodayCount() {
   const [state] = usePlanner()
   const today = isoDate(useNow())
-  const n = state.tasks.filter((t) => !t.done && (!t.due || t.due <= today || (t.plannedFor && t.plannedFor <= today))).length
+  const n = state.tasks.filter((t) => !t.done && isOnToday(t, today)).length
   return n ? <span className="num text-[11px] text-faint">{n}</span> : null
 }
 
@@ -117,7 +120,7 @@ function Welcome() {
     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-accent-soft px-6 py-4 sm:px-8">
       <div>
         <p className="text-[14px] font-medium">Start with your school hours.</p>
-        <p className="mt-0.5 text-[13px] text-muted">Add your name, bell times and classes, or look around with sample data first.</p>
+        <p className="mt-0.5 text-[13px] text-muted">Add your bell times, classes and Canvas, or look around with sample data first.</p>
       </div>
       <div className="flex gap-2">
         <button

@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   addDays, blocksFor, clock, currentBlock, daysBetween, fromMinutes, greeting, isoDate, longDate, relativeDay,
-  resolveDay, type BlockSpan, WEEKDAYS_SHORT, parseDate,
+  resolveDay, toMinutes, type BlockSpan, WEEKDAYS_SHORT, parseDate,
 } from '../lib/dates'
+import { eventsOn } from '../lib/events'
 import { uid, usePlanner } from '../lib/store'
-import type { Block, ClassTag, State, Task } from '../lib/types'
+import { ago, useSync } from '../lib/sync'
+import type { Block, ClassTag, RecurringEvent, State, Task } from '../lib/types'
 import { Dot, Icon, Menu, useNow, useToast } from './ui'
 
 const BLOCK_NAMES: Record<Block, string> = { morning: 'Morning', school: 'In school', evening: 'Evening' }
 
-function isOnToday(t: Task, today: string): boolean {
+/** Undated, due today, or pulled into today with "Do today". Overdue work goes to Missing instead. */
+export function isOnToday(t: Task, today: string): boolean {
   if (t.done) return !!t.doneAt && isoDate(new Date(t.doneAt)) === today
-  return !t.due || t.due <= today || (!!t.plannedFor && t.plannedFor <= today)
+  return !t.due || t.due === today || (!!t.plannedFor && t.plannedFor <= today)
 }
+
+export function isMissing(t: Task, today: string): boolean {
+  return !t.done && !isOnToday(t, today) && (!!t.missing || (!!t.due && t.due < today))
+}
+
+const blockAt = (spans: BlockSpan[], min: number): Block => (min < spans[1].from ? 'morning' : min < spans[1].to ? 'school' : 'evening')
 
 function sortTasks(a: Task, b: Task): number {
   if (a.done !== b.done) return a.done ? 1 : -1
@@ -31,10 +40,13 @@ export function Today() {
   const current = currentBlock(spans, minutes)
 
   const todays = useMemo(() => state.tasks.filter((t) => isOnToday(t, today)).sort(sortTasks), [state.tasks, today])
+  const missing = useMemo(() => state.tasks.filter((t) => isMissing(t, today)).sort(sortTasks), [state.tasks, today])
   const upcoming = useMemo(
-    () => state.tasks.filter((t) => !t.done && !isOnToday(t, today)).sort(sortTasks),
+    () => state.tasks.filter((t) => !t.done && !isOnToday(t, today) && !isMissing(t, today)).sort(sortTasks),
     [state.tasks, today],
   )
+  const events = useMemo(() => eventsOn(state.events, today), [state.events, today])
+  const nextEvent = events.find((e) => toMinutes(e.end) > minutes)
   const left = todays.filter((t) => !t.done).length
   const name = state.profile.name.trim()
 
@@ -47,7 +59,10 @@ export function Today() {
       {/* Greeting */}
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-6 pt-8 pb-6 sm:px-8">
         <div className="min-w-0">
-          <p className="num text-[12px] text-faint">{longDate(today)}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-faint">
+            <span className="num">{longDate(today)}</span>
+            <SyncLine />
+          </p>
           <h1 className="mt-2 text-[30px] leading-[1.1] font-normal tracking-[-0.03em] sm:text-[34px]">
             {greeting(minutes)}
             {name ? `, ${name}` : ''}.
@@ -56,11 +71,20 @@ export function Today() {
         <dl className="flex items-stretch divide-x divide-line border border-line text-[12px]">
           <Stat label="Today" value={dayLine} note={day.label} />
           <Stat label="Left" value={left === 0 && todays.length > 0 ? 'All done' : `${left} ${left === 1 ? 'task' : 'tasks'}`} />
-          <Stat label="This week" value={`${upcoming.filter((t) => t.due && daysBetween(today, t.due) <= 7).length} due`} />
+          {nextEvent ? (
+            <Stat
+              label={toMinutes(nextEvent.start) <= minutes ? 'Happening now' : 'Next up'}
+              value={nextEvent.title}
+              note={toMinutes(nextEvent.start) <= minutes ? `until ${clock(nextEvent.end)}` : clock(nextEvent.start)}
+              noteTone="muted"
+            />
+          ) : (
+            <Stat label="This week" value={`${upcoming.filter((t) => t.due && daysBetween(today, t.due) <= 7).length} due`} />
+          )}
         </dl>
       </header>
 
-      <Timeline spans={spans} minutes={minutes} current={current} tasks={todays} />
+      <Timeline spans={spans} minutes={minutes} current={current} tasks={todays} events={events} />
 
       {/* Three parts of the day */}
       <div className="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line">
@@ -70,6 +94,8 @@ export function Today() {
             span={s}
             isNow={s.block === current}
             tasks={todays.filter((t) => t.block === s.block)}
+            events={events.filter((e) => blockAt(spans, toMinutes(e.start)) === s.block)}
+            minutes={minutes}
             today={today}
             state={state}
             set={set}
@@ -77,26 +103,60 @@ export function Today() {
         ))}
       </div>
 
+      {missing.length > 0 && <Missing tasks={missing} today={today} state={state} set={set} />}
+
       <Upcoming tasks={upcoming} today={today} state={state} set={set} />
     </div>
   )
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Stat({ label, value, note, noteTone = 'accent' }: { label: string; value: string; note?: string; noteTone?: 'accent' | 'muted' }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-0.5 px-3.5 py-2">
+    <div className="flex min-w-0 max-w-[220px] flex-col justify-center gap-0.5 px-3.5 py-2">
       <dt className="label !text-[10px]">{label}</dt>
       <dd className="truncate text-[13px] font-medium">
         {value}
-        {note && <span className="font-normal text-accent-text"> · {note}</span>}
+        {note && <span className={`font-normal ${noteTone === 'accent' ? 'text-accent-text' : 'text-muted'}`}> · {note}</span>}
       </dd>
     </div>
   )
 }
 
+/** "Canvas · synced 4 min ago · Sync now", only inside the app and only once Canvas is connected. */
+function SyncLine() {
+  const api = useSync()
+  const [state] = usePlanner()
+  const toast = useToast()
+  useNow()
+  const c = state.canvas
+  if (!api || !c) return null
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden className="text-line-strong">/</span>
+      {c.lastError && !api.syncing ? (
+        <span className="text-danger" title={c.lastError}>Canvas sync failed</span>
+      ) : (
+        <span>{api.syncing ? 'Syncing Canvas…' : c.lastSync ? `Canvas synced ${ago(c.lastSync)}` : 'Canvas'}</span>
+      )}
+      <button
+        type="button"
+        disabled={api.syncing}
+        onClick={async () => {
+          const r = await api.sync()
+          if (r) toast(r.added || r.updated ? `Canvas: ${r.added} new, ${r.updated} updated` : 'Canvas: already up to date')
+          else toast('Canvas sync failed. Details are in Customize.')
+        }}
+        className="text-muted underline decoration-line-strong underline-offset-[3px] transition-colors hover:text-ink hover:decoration-muted disabled:opacity-50"
+      >
+        Sync now
+      </button>
+    </span>
+  )
+}
+
 // ---------- Timeline: the day as a row of 15-minute squares ----------
 
-function Timeline({ spans, minutes, current, tasks }: { spans: BlockSpan[]; minutes: number; current: Block; tasks: Task[] }) {
+function Timeline({ spans, minutes, current, tasks, events }: { spans: BlockSpan[]; minutes: number; current: Block; tasks: Task[]; events: RecurringEvent[] }) {
   const first = spans[0].from
   const last = spans[2].to
   const step = useWide() ? 15 : 60
@@ -132,7 +192,13 @@ function Timeline({ spans, minutes, current, tasks }: { spans: BlockSpan[]; minu
                   const start = s.from + i * step
                   const isNow = minutes >= start && minutes < start + step
                   const past = start + step <= minutes
-                  return <span key={i} className={`h-3 flex-1 ${isNow ? 'bg-accent' : past ? 'bg-line-strong' : 'bg-line'}`} />
+                  const busy = events.some((e) => toMinutes(e.start) < start + step && toMinutes(e.end) > start)
+                  return (
+                    <span
+                      key={i}
+                      className={`h-3 flex-1 ${isNow ? 'bg-accent' : busy ? (past ? 'bg-faint/60' : 'bg-faint') : past ? 'bg-line-strong' : 'bg-line'}`}
+                    />
+                  )
                 })}
               </div>
             </div>
@@ -163,7 +229,16 @@ function useWide(): boolean {
 
 type Setter = ReturnType<typeof usePlanner>[1]
 
-function Column({ span, isNow, tasks, today, state, set }: { span: BlockSpan; isNow: boolean; tasks: Task[]; today: string; state: State; set: Setter }) {
+function Column({ span, isNow, tasks, events, minutes, today, state, set }: {
+  span: BlockSpan
+  isNow: boolean
+  tasks: Task[]
+  events: RecurringEvent[]
+  minutes: number
+  today: string
+  state: State
+  set: Setter
+}) {
   const left = tasks.filter((t) => !t.done).length
   return (
     <section aria-label={span.label} className={`relative flex flex-col md:min-h-[260px] border-t border-line md:order-none md:border-t-0 ${isNow ? 'order-first border-t-0 bg-surface' : ''}`}>
@@ -172,16 +247,71 @@ function Column({ span, isNow, tasks, today, state, set }: { span: BlockSpan; is
         <h2 className="text-[15px] font-medium tracking-[-0.01em]">{span.label}</h2>
         <span className="num text-[11px] text-faint">{left === 0 ? (tasks.length ? 'done' : '') : `${left} left`}</span>
       </div>
+      {events.length > 0 && (
+        <ul aria-label={`Events, ${span.label.toLowerCase()}`} className="flex flex-col">
+          {events.map((e) => (
+            <EventRow key={e.id} event={e} minutes={minutes} today={today} set={set} />
+          ))}
+        </ul>
+      )}
       <ul className="flex flex-col">
         {tasks.map((t) => (
           <TaskRow key={t.id} task={t} today={today} classes={state.classes} set={set} />
         ))}
       </ul>
-      {tasks.length === 0 && <p className="px-5 py-2 text-[13px] text-faint sm:px-6">Nothing here yet.</p>}
+      {tasks.length === 0 && events.length === 0 && <p className="px-5 py-2 text-[13px] text-faint sm:px-6">Nothing here yet.</p>}
       <div className="mt-auto">
         <AddTask block={span.block} classes={state.classes} today={today} set={set} />
       </div>
     </section>
+  )
+}
+
+// ---------- Event row ----------
+
+function EventRow({ event, minutes, today, set }: { event: RecurringEvent; minutes: number; today: string; set: Setter }) {
+  const toast = useToast()
+  const start = toMinutes(event.start)
+  const end = toMinutes(event.end)
+  const now = minutes >= start && minutes < end
+  const over = minutes >= end
+  const skip = (add: boolean) =>
+    set((s) => ({
+      ...s,
+      events: s.events.map((e) =>
+        e.id === event.id ? { ...e, skips: add ? [...e.skips, today] : e.skips.filter((d) => d !== today) } : e,
+      ),
+    }))
+  return (
+    <li className="group flex items-start gap-3 px-5 sm:px-6" style={{ paddingTop: 'var(--row-y)', paddingBottom: 'var(--row-y)' }}>
+      <span aria-hidden className="mt-[2px] flex h-4 w-4 shrink-0 justify-center">
+        <span className={`h-full w-[3px] ${over ? 'opacity-40' : ''}`} style={{ background: event.color }} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={`text-[13.5px] leading-[20px] break-words ${over ? 'text-faint' : 'text-ink'}`}>{event.title}</p>
+        <p className="mt-1 flex items-center gap-2 text-[11.5px] text-faint">
+          <span className="num">
+            {clock(event.start)}–{clock(event.end, true)}
+          </span>
+          {now && <span className="text-accent-text">happening now</span>}
+        </p>
+      </div>
+      <div className="shrink-0 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+        <Menu
+          label={`Options for ${event.title}`}
+          items={[
+            {
+              label: 'Skip today',
+              onSelect: () => {
+                skip(true)
+                toast(`Skipped ${event.title} today`, { label: 'Undo', run: () => skip(false) })
+              },
+            },
+            { label: 'Edit repeating events', onSelect: () => location.assign('/app/customize#s-events') },
+          ]}
+        />
+      </div>
+    </li>
   )
 }
 
@@ -208,9 +338,19 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
   const toggle = () => update(task.done ? { done: false, doneAt: undefined } : { done: true, doneAt: new Date().toISOString() })
 
   const remove = () => {
-    set((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== task.id) }))
-    toast('Task deleted', { label: 'Undo', run: () => set((s) => ({ ...s, tasks: [...s.tasks, task] })) })
+    // Canvas items are remembered as hidden so the next sync doesn't bring them back.
+    const src = task.source?.id
+    set((s) => ({
+      ...s,
+      tasks: s.tasks.filter((t) => t.id !== task.id),
+      hiddenCanvas: src ? [...s.hiddenCanvas, src] : s.hiddenCanvas,
+    }))
+    toast(src ? 'Hidden from Canvas sync' : 'Task deleted', {
+      label: 'Undo',
+      run: () => set((s) => ({ ...s, tasks: [...s.tasks, task], hiddenCanvas: s.hiddenCanvas.filter((h) => h !== src) })),
+    })
   }
+  const dueClock = task.dueTime ? clock(task.dueTime, true) : ''
 
   const blocks: Block[] = ['morning', 'school', 'evening']
 
@@ -236,7 +376,7 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
             className="-my-px w-full border-b border-accent bg-transparent text-[13.5px] leading-[20px] outline-none"
             onBlur={(e) => {
               const v = e.currentTarget.value.trim()
-              if (v && v !== task.title) update({ title: v })
+              if (v && v !== task.title) update({ title: v, titleEdited: !!task.source })
               setEditing(false)
             }}
             onKeyDown={(e) => {
@@ -254,7 +394,7 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
             {task.title}
           </button>
         )}
-        {(cls || showDue || showBlock) && (
+        {(cls || showDue || showBlock || task.source || (hideDue && dueClock)) && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-faint">
             {cls && (
               <span className="flex items-center gap-1.5 text-muted">
@@ -264,9 +404,25 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
             )}
             {showDue && task.due && (
               <span className={`num ${late ? 'text-danger' : task.due === today && !task.done ? 'text-accent-text' : ''}`}>
-                {late ? `${late} ${late === 1 ? 'day' : 'days'} late` : `due ${relativeDay(task.due, today)}`}
+                {late ? `${late} ${late === 1 ? 'day' : 'days'} late` : `due ${relativeDay(task.due, today)}${dueClock ? ` ${dueClock}` : ''}`}
               </span>
             )}
+            {hideDue && dueClock && <span className="num">{dueClock}</span>}
+            {task.missing && !task.done && !late && <span className="text-danger">missing</span>}
+            {task.source &&
+              (task.source.url ? (
+                <a
+                  href={task.source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-faint underline decoration-line-strong underline-offset-2 transition-colors hover:text-ink"
+                >
+                  Canvas
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span>Canvas</span>
+              ))}
             {showBlock && <span>{BLOCK_NAMES[task.block]}</span>}
           </div>
         )}
@@ -288,7 +444,7 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
             ...(task.plannedFor && task.due && task.due > today && !task.done
               ? [{ label: 'Not today', onSelect: () => update({ plannedFor: undefined }) }]
               : []),
-            ...(task.due ? [{ label: 'Remove due date', onSelect: () => update({ due: undefined }) }] : []),
+            ...(task.due && !task.source ? [{ label: 'Remove due date', onSelect: () => update({ due: undefined, dueTime: undefined }) }] : []),
             'sep' as const,
             { label: 'Delete', danger: true, onSelect: remove },
           ]}
@@ -412,6 +568,27 @@ function AddTask({ block, classes, today, set }: { block: Block; classes: ClassT
         </div>
       )}
     </form>
+  )
+}
+
+// ---------- Missing ----------
+
+function Missing({ tasks, today, state, set }: { tasks: Task[]; today: string; state: State; set: Setter }) {
+  return (
+    <section aria-label="Missing" className="border-b border-line">
+      <div className="flex items-baseline justify-between px-5 pt-5 pb-2 sm:px-6">
+        <h2 className="flex items-center gap-2.5 text-[15px] font-medium tracking-[-0.01em]">
+          Missing
+          <span className="num bg-danger/15 px-1.5 py-px text-[11px] font-normal text-danger">{tasks.length}</span>
+        </h2>
+        <span className="hidden text-[11.5px] text-faint sm:block">Past due and not done. “Do today” moves one up.</span>
+      </div>
+      <ul className="grid pb-2 md:grid-cols-2">
+        {tasks.map((t) => (
+          <TaskRow key={t.id} task={t} today={today} classes={state.classes} set={set} pullToToday />
+        ))}
+      </ul>
+    </section>
   )
 }
 

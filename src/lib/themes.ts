@@ -27,7 +27,7 @@ export function themeColors(a: Appearance): ThemeColors {
   return PRESETS.find((p) => p.id === a.theme) ?? PRESETS[0]
 }
 
-/** WCAG relative luminance of a #rrggbb colour. */
+/** WCAG relative luminance of a #rrggbb color. */
 export function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16)
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
