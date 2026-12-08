@@ -150,3 +150,16 @@
     animation-duration: 0ms !important;
   }
 }
+
+/* Briefly mark the row you jumped to from search. */
+@keyframes np-flash {
+  from {
+    background-color: color-mix(in oklab, var(--t-accent) 22%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.np-flash {
+  animation: np-flash 1.6s ease-out;
+}

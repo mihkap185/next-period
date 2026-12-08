@@ -6,6 +6,100 @@ export interface ClassTag {
   color: string
   /** Canvas course id, when the class came from Canvas */
   canvasId?: string
+  /** from Canvas enrollments, when the school shows totals */
+  canvasScore?: number
+  canvasGrade?: string
+  /** weighted grading; empty means plain points */
+  categories?: GradeCategory[]
+  /** target percentage */
+  target?: number
+}
+
+export interface GradeCategory {
+  id: string
+  name: string
+  /** percent of the grade */
+  weight: number
+}
+
+export interface GradeEntry {
+  id: string
+  classId: string
+  title: string
+  earned: number
+  possible: number
+  categoryId?: string
+  /** YYYY-MM-DD */
+  date: string
+}
+
+export interface DiaryEntry {
+  id: string
+  /** YYYY-MM-DD, one entry per day */
+  date: string
+  text: string
+  /** 1 (rough) to 5 (great) */
+  mood?: number
+  updatedAt: string
+}
+
+export interface ActivityEntry {
+  id: string
+  /** YYYY-MM-DD */
+  date: string
+  name: string
+  category: string
+  hours: number
+  note?: string
+}
+
+export type IdeaStatus = 'idea' | 'exploring' | 'building' | 'parked'
+
+export interface Idea {
+  id: string
+  title: string
+  note: string
+  status: IdeaStatus
+  tags: string[]
+  createdAt: string
+}
+
+export type OppStatus = 'interested' | 'applying' | 'applied' | 'accepted' | 'declined'
+
+export interface Opportunity {
+  id: string
+  title: string
+  kind: string
+  org?: string
+  /** YYYY-MM-DD */
+  deadline?: string
+  status: OppStatus
+  url?: string
+  note?: string
+  createdAt: string
+}
+
+export interface Goal {
+  id: string
+  title: string
+  area?: string
+  /** YYYY-MM-DD */
+  due?: string
+  done: boolean
+  doneAt?: string
+  createdAt: string
+}
+
+export type CollegeStatus = 'researching' | 'applying' | 'applied' | 'admitted' | 'waitlisted' | 'denied'
+
+export interface College {
+  id: string
+  name: string
+  round?: string
+  /** YYYY-MM-DD */
+  deadline?: string
+  status: CollegeStatus
+  note?: string
 }
 
 export interface TaskSource {
@@ -110,7 +204,7 @@ export interface Appearance {
 
 export interface State {
   version: 1
-  profile: { name: string }
+  profile: { name: string; school?: string; year?: string; interests: string[] }
   classes: ClassTag[]
   tasks: Task[]
   schedule: WeekSchedule
@@ -119,5 +213,12 @@ export interface State {
   canvas?: CanvasSettings
   /** Canvas items the user deleted, so syncs don't bring them back */
   hiddenCanvas: string[]
+  grades: GradeEntry[]
+  diary: DiaryEntry[]
+  activities: ActivityEntry[]
+  ideas: Idea[]
+  opportunities: Opportunity[]
+  goals: Goal[]
+  colleges: College[]
   appearance: Appearance
 }

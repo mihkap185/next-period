@@ -8,13 +8,20 @@ export function defaultState(): State {
   const off = { school: false, start: '08:00', end: '15:00' }
   return {
     version: 1,
-    profile: { name: '' },
+    profile: { name: '', interests: [] },
     classes: [],
     tasks: [],
     schedule: [off, { ...weekday }, { ...weekday }, { ...weekday }, { ...weekday }, { ...weekday }, off],
     overrides: [],
     events: [],
     hiddenCanvas: [],
+    grades: [],
+    diary: [],
+    activities: [],
+    ideas: [],
+    opportunities: [],
+    goals: [],
+    colleges: [],
     appearance: {
       theme: 'midnight',
       custom: { bg: '#0c0c14', text: '#e8e6f0', accent: '#b18cff' },
@@ -40,13 +47,16 @@ export function normalize(raw: unknown): State {
   return {
     ...base,
     ...r,
-    profile: { ...base.profile, ...r.profile },
     appearance: { ...base.appearance, ...r.appearance, custom: { ...base.appearance.custom, ...r.appearance?.custom } },
     schedule: Array.isArray(r.schedule) && r.schedule.length === 7 ? r.schedule : base.schedule,
     classes: Array.isArray(r.classes) ? r.classes : [],
     overrides: Array.isArray(r.overrides) ? r.overrides : [],
     events: Array.isArray(r.events) ? r.events : [],
     hiddenCanvas: Array.isArray(r.hiddenCanvas) ? r.hiddenCanvas : [],
+    ...Object.fromEntries(
+      (['grades', 'diary', 'activities', 'ideas', 'opportunities', 'goals', 'colleges'] as const).map((k) => [k, Array.isArray(r[k]) ? r[k] : []]),
+    ),
+    profile: { ...base.profile, ...r.profile, interests: Array.isArray(r.profile?.interests) ? r.profile.interests : [] },
   } as State
 }
 

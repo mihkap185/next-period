@@ -8,20 +8,17 @@ import { Dot, Icon, useToast } from '../components/ui'
 import { CanvasSection } from './CanvasSection'
 import { EventsSection } from './EventsSection'
 import { Section } from './Section'
+import { useJumpTarget } from './kit'
 
 export function Customize() {
-  // Deep links like /app/customize#s-events: content renders after storage loads, so scroll by hand.
-  useEffect(() => {
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  }, [])
+  useJumpTarget()
   return (
-    <div className="max-w-[1400px] 2xl:border-r 2xl:border-line">
+    <div>
       <header className="px-6 pt-8 pb-6 sm:px-8">
         <p className="num text-[12px] text-faint">Settings</p>
         <h1 className="mt-2 text-[30px] leading-[1.1] font-normal tracking-[-0.03em] sm:text-[34px]">Customize</h1>
-        <p className="mt-2 max-w-[56ch] text-[14px] text-muted">Changes save as you make them, in this browser only.</p>
+        <p className="mt-2 max-w-[56ch] text-[14px] text-muted">Changes save as you make them, in this browser only. Your name and school are on Profile.</p>
       </header>
-      <Profile />
       <CanvasSection />
       <Schedule />
       <Exceptions />
@@ -30,27 +27,6 @@ export function Customize() {
       <Theme />
       <Data />
     </div>
-  )
-}
-
-// ---------- Profile ----------
-
-function Profile() {
-  const [state, set] = usePlanner()
-  return (
-    <Section id="s-profile" title="Your name" desc="Used in the greeting on Today. Leave it blank if you like.">
-      <label className="flex max-w-sm flex-col gap-1.5">
-        <span className="label">First name</span>
-        <input
-          className="field"
-          value={state.profile.name}
-          maxLength={40}
-          autoComplete="given-name"
-          placeholder="Alex"
-          onChange={(e) => set((s) => ({ ...s, profile: { ...s.profile, name: e.target.value } }))}
-        />
-      </label>
-    </Section>
   )
 }
 

@@ -1,12 +1,26 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 
-export type Route = 'today' | 'customize'
+export const ROUTES = ['today', 'grades', 'diary', 'activity', 'ideas', 'opportunities', 'goals', 'profile', 'customize'] as const
+export type Route = (typeof ROUTES)[number]
 
-function parse(path: string): Route {
-  return path.replace(/\/+$/, '').endsWith('/customize') ? 'customize' : 'today'
+export const TITLES: Record<Route, string> = {
+  today: 'Today',
+  grades: 'Grades',
+  diary: 'Diary',
+  activity: 'Activity',
+  ideas: 'Ideas',
+  opportunities: 'Opportunities',
+  goals: 'Goals',
+  profile: 'Profile',
+  customize: 'Customize',
 }
 
-export const href = (r: Route) => (r === 'today' ? '/app/' : '/app/customize')
+function parse(path: string): Route {
+  const seg = path.replace(/\/+$/, '').split('/').pop() ?? ''
+  return (ROUTES as readonly string[]).includes(seg) ? (seg as Route) : 'today'
+}
+
+export const href = (r: Route, hash = '') => (r === 'today' ? '/app/' : `/app/${r}`) + (hash ? `#${hash}` : '')
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parse(location.pathname))
@@ -18,11 +32,13 @@ export function useRoute(): Route {
   return route
 }
 
-export function navigate(r: Route) {
-  if (location.pathname === href(r)) return
-  history.pushState(null, '', href(r))
+/** Go to a page; `hash` scrolls to and highlights an element with that id once it renders. */
+export function navigate(r: Route, hash = '') {
+  const to = href(r, hash)
+  if (location.pathname + location.hash !== to) history.pushState(null, '', to)
   window.dispatchEvent(new PopStateEvent('popstate'))
-  window.scrollTo(0, 0)
+  if (!hash) window.scrollTo(0, 0)
+  else window.dispatchEvent(new CustomEvent('np:focus', { detail: hash }))
 }
 
 export function Link({ to, onClick, ...rest }: { to: Route } & AnchorHTMLAttributes<HTMLAnchorElement>) {

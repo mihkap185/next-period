@@ -92,6 +92,8 @@ export interface Item {
 export interface Pulled {
   courses: { id: string; name: string }[]
   items: Item[]
+  /** current course grades, when the school shows them */
+  grades?: { courseId: string; score?: number; grade?: string }[]
 }
 
 interface PlannerItem {
@@ -121,10 +123,12 @@ const TASK_TYPES = new Set(['assignment', 'quiz', 'discussion_topic', 'wiki_page
 export async function pullWithToken(base: string, token: string, today: string): Promise<Pulled> {
   const start = addDays(today, -21)
   const end = addDays(today, 60)
-  const [courses, planner, missing] = await Promise.all([
+  const [courses, planner, missing, enrollments] = await Promise.all([
     getAll<{ id: string; name: string; course_code?: string }>(base, token, '/api/v1/courses?enrollment_state=active&per_page=100', 3),
     getAll<PlannerItem>(base, token, `/api/v1/planner/items?start_date=${start}&end_date=${end}&per_page=100`),
     getAll<MissingAssignment>(base, token, '/api/v1/users/self/missing_submissions?filter[]=submittable&per_page=100', 3),
+    // Some schools hide totals; a failure here shouldn't stop the rest of the sync.
+    getAll<Enrollment>(base, token, '/api/v1/users/self/enrollments?type[]=StudentEnrollment&state[]=active&per_page=100', 2).catch(() => [] as Enrollment[]),
   ])
   const abs = (u?: string) => (u ? (u.startsWith('http') ? u : `${base}${u}`) : undefined)
 
@@ -152,7 +156,16 @@ export async function pullWithToken(base: string, token: string, today: string):
     else if (!seen.has(id)) items.push({ id, title: m.name, courseId: m.course_id, due: m.due_at, url: abs(m.html_url), missing: true })
   }
 
-  return { courses: courses.map((c) => ({ id: String(c.id), name: (c.name || c.course_code || 'Course').trim() })), items }
+  const grades = enrollments
+    .filter((e) => e.course_id && (typeof e.grades?.current_score === 'number' || e.grades?.current_grade))
+    .map((e) => ({ courseId: String(e.course_id), score: e.grades?.current_score ?? undefined, grade: e.grades?.current_grade ?? undefined }))
+
+  return { courses: courses.map((c) => ({ id: String(c.id), name: (c.name || c.course_code || 'Course').trim() })), items, grades }
+}
+
+interface Enrollment {
+  course_id?: string
+  grades?: { current_score?: number | null; current_grade?: string | null }
 }
 
 // ---------- Calendar feed (.ics), for schools that turn tokens off ----------
@@ -256,7 +269,7 @@ export function merge(s: State, pulled: Pulled, now = new Date()): MergeResult {
   const byCourse = new Map<string, string>()
   for (const c of classes) if (c.canvasId) byCourse.set(c.canvasId, c.id)
   const used = () => new Set(classes.map((c) => c.color))
-  const usedCourses = new Set(pulled.items.map((i) => i.courseId).filter(Boolean))
+  const usedCourses = new Set([...pulled.items.map((i) => i.courseId), ...(pulled.grades ?? []).map((g) => g.courseId)].filter(Boolean))
   for (const course of pulled.courses) {
     if (byCourse.has(course.id) || !usedCourses.has(course.id)) continue
     const taken = used()
@@ -264,6 +277,15 @@ export function merge(s: State, pulled: Pulled, now = new Date()): MergeResult {
     const id = uid()
     classes.push({ id, name: course.name, color, canvasId: course.id })
     byCourse.set(course.id, id)
+  }
+
+  // Course grades from Canvas sit on the class, next to anything entered by hand.
+  if (pulled.grades) {
+    for (const g of pulled.grades) {
+      const id = byCourse.get(g.courseId)
+      const i = classes.findIndex((c) => c.id === id)
+      if (i >= 0) classes[i] = { ...classes[i], canvasScore: g.score, canvasGrade: g.grade }
+    }
   }
 
   const hidden = new Set(s.hiddenCanvas)

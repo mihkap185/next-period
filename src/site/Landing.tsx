@@ -346,8 +346,9 @@ function Next() {
     { name: 'Today, school hours, special days, themes', state: 'Ready' },
     { name: 'Canvas assignments, due dates and missing work', state: 'Ready' },
     { name: 'Repeating events (practices, lessons, clubs)', state: 'Ready' },
-    { name: 'Diary, ideas, opportunities and goals pages', state: 'Planned' },
-    { name: 'Search everything with ⌘K', state: 'Planned' },
+    { name: 'Grades, from Canvas and your own scores', state: 'Ready' },
+    { name: 'Diary, activity hours, ideas, opportunities, goals', state: 'Ready' },
+    { name: 'Search everything with ⌘K', state: 'Ready' },
   ]
   return (
     <section aria-labelledby="next-title" className="border-t border-line">

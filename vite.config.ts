@@ -6,7 +6,12 @@ import { relay } from './server/relay.ts'
 
 /** Runs the same relay as the Pages Function during `npm run dev` / `preview`. */
 function devRelay(): Plugin {
-  const mount = (server: { middlewares: { use: (path: string, fn: (req: any, res: any) => void) => void } }): void => {
+  const mount = (server: { middlewares: { use: (...args: any[]) => void } }): void => {
+    // Same as public/_redirects: /app/<page> serves the planner.
+    server.middlewares.use((req: any, _res: any, next: () => void) => {
+      if (/^\/app\/[\w-]+\/?(\?.*)?$/.test(req.url ?? '')) req.url = '/app/index.html'
+      next()
+    })
     server.middlewares.use('/api/relay', async (req, res) => {
       const url = new URL(req.originalUrl ?? req.url, `http://${req.headers.host}`)
       const headers = new Headers()

@@ -271,6 +271,7 @@ function Column({ span, isNow, tasks, events, minutes, today, state, set }: {
 
 function EventRow({ event, minutes, today, set }: { event: RecurringEvent; minutes: number; today: string; set: Setter }) {
   const toast = useToast()
+  const inApp = useSync() !== null
   const start = toMinutes(event.start)
   const end = toMinutes(event.end)
   const now = minutes >= start && minutes < end
@@ -307,7 +308,7 @@ function EventRow({ event, minutes, today, set }: { event: RecurringEvent; minut
                 toast(`Skipped ${event.title} today`, { label: 'Undo', run: () => skip(false) })
               },
             },
-            { label: 'Edit repeating events', onSelect: () => location.assign('/app/customize#s-events') },
+            ...(inApp ? [{ label: 'Edit repeating events', onSelect: () => window.dispatchEvent(new CustomEvent('np:navigate', { detail: ['customize', 's-events'] })) }] : []),
           ]}
         />
       </div>
@@ -355,7 +356,7 @@ export function TaskRow({ task, today, classes, set, showBlock = false, pullToTo
   const blocks: Block[] = ['morning', 'school', 'evening']
 
   return (
-    <li className="group relative flex items-start gap-3 px-5 hover:bg-raised/60 sm:px-6" style={{ paddingTop: 'var(--row-y)', paddingBottom: 'var(--row-y)' }}>
+    <li id={`task-${task.id}`} className="group relative flex items-start gap-3 px-5 hover:bg-raised/60 sm:px-6" style={{ paddingTop: 'var(--row-y)', paddingBottom: 'var(--row-y)' }}>
       <button
         type="button"
         role="checkbox"
@@ -517,6 +518,7 @@ function AddTask({ block, classes, today, set }: { block: Block; classes: ClassT
         <span className="sr-only">Add a task to {BLOCK_NAMES[block].toLowerCase()}</span>
         <input
           ref={input}
+          id={`add-task-${block}`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Add a task"
